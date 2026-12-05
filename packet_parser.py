@@ -5,7 +5,7 @@ import os
 
 
 def parse(input_file_path):
-    output_folder_name = "pcat/parsed_packets"
+    output_folder_name = "parsed_packets"
     os.makedirs(output_folder_name, exist_ok=True)
 
     base_file_name = os.path.basename(input_file_path)
@@ -35,8 +35,31 @@ def parse(input_file_path):
                 parsed_file.write(",".join([number, time, source, destination,
                                             protocol, length, echo_type,
                                             linked_type, linked_packet]) + "\n")
+                
+    return output_file_path
 
+def parse_echo_details(filtered_file_path):
+    packets = []
 
+    with open(filtered_file_path, 'r') as filtered_file:
+        for line in filtered_file:
+            fields = line.split()
+            if len(fields) < 12 or fields[4:5] != ["ICMP"]:
+                continue
+            if fields[6:8] != ["Echo", "(ping)"]:
+                continue
+
+            packets.append({
+                "time": float(fields[1]),
+                "source": fields[2],
+                "destination": fields[3],
+                "type": fields[8],
+                "id": fields[9].split('=')[1].rstrip(','),
+                "sequence": fields[10].split('=')[1].split('/')[0],
+                "ttl": int(fields[11].split('=')[1]),
+            })
+
+    return packets
 
 if __name__ == "__main__":
     node_files = ["pcat/filtered_packets/Node1_filtered.txt", "pcat/filtered_packets/Node2_filtered.txt", "pcat/filtered_packets/Node3_filtered.txt", "pcat/filtered_packets/Node4_filtered.txt"]
